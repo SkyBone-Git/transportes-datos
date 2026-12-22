@@ -88,6 +88,8 @@ def test_metro_madrugada_va_al_final_del_dia():
 
 def test_nombres():
     assert metro.titulo("PLAZA DE CASTILLA") == "Plaza de Castilla"
+    assert metro.titulo("AV.EUROPA-EST.GETAFE CENTRO") == "Av. Europa-Est. Getafe Centro"
+    assert metro.titulo("PZA.CUESTAS-UNED (A.MADRID)") == "Pza. Cuestas-Uned (A.Madrid)"
     assert [metro.nombre_corto(x) for x in ("9A", "10b", "6-1", "R", "12-2")] == ["9", "10", "6", "R", "12"]
     assert segundos("7:00:05") == 25205
 

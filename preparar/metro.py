@@ -7,6 +7,7 @@ GTFS publicado (versión 27-05-2025) y por eso todas las líneas van marcadas co
 import collections
 import datetime as dt
 import json
+import re
 
 from .fuentes import capa
 
@@ -17,10 +18,11 @@ PARADA_S = 0  # La velocidad que da el CRTM es comercial: ya cuenta el tiempo pa
 
 
 def titulo(texto):
-    """«PLAZA DE CASTILLA» -> «Plaza de Castilla»."""
+    """«PLAZA DE CASTILLA» -> «Plaza de Castilla»; «AV.EUROPA-EST.GETAFE» -> «Av. Europa-Est. Getafe»."""
     menores = {"de", "del", "la", "las", "los", "el", "y", "a", "en"}
-    palabras = (texto or "").strip().lower().split()
-    return " ".join(p if i and p in menores else p[:1].upper() + p[1:] for i, p in enumerate(palabras))
+    texto = re.sub(r"\b(\w{2,})\.(?=\w{2})", r"\1. ", (texto or "").strip().lower())
+    texto = " ".join(p if i and p in menores else p[:1].upper() + p[1:] for i, p in enumerate(texto.split()))
+    return re.sub(r"(?<=[-/(.])\w", lambda m: m[0].upper(), texto)
 
 
 def recorridos(tramos):
