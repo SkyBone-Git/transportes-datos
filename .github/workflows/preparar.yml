@@ -22,11 +22,18 @@ jobs:
       - run: python -m pytest -q pruebas
       - name: Manifiesto anterior
         run: curl -sf -o anterior.json https://raw.githubusercontent.com/${{ github.repository }}/publicado/es-mad.json || echo "No hay anterior"
+      - name: Tabla de retrasos (de la Raspberry; si falta o es rara, se sigue sin ella)
+        if: vars.REPO_RETRASOS != ''
+        env:
+          REPO: ${{ vars.REPO_RETRASOS }}
+        run: |
+          curl -sf --max-filesize 8000000 -o llegada.json "https://raw.githubusercontent.com/$REPO/main/es-mad.retrasos.json" || echo "No hay tabla"
+          python -m recolector.validar llegada.json retrasos.json
       - name: Construir
         env:
           CLAVE_FIRMA: ${{ secrets.CLAVE_FIRMA }}
         run: |
-          python -m preparar.construir regiones/es-mad.json --salida salida --anterior anterior.json \
+          python -m preparar.construir regiones/es-mad.json --salida salida --anterior anterior.json --retrasos retrasos.json \
             --url https://raw.githubusercontent.com/${{ github.repository }}/publicado/
           test -s salida/es-mad.json.firma
       - name: Publicar (rama sin historial, todo a la vez)

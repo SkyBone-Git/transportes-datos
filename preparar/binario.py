@@ -90,3 +90,84 @@ def escribir(p):
                 e.t(ref)
             antes = salida
     return bytes(e.b)
+
+
+def leer(datos):
+    """Lo contrario de `escribir`. Lo usa el recolector para comparar cada tren con su horario."""
+    i = 0
+
+    def u():
+        nonlocal i
+        v = n = 0
+        while True:
+            c = datos[i]
+            i += 1
+            v |= (c & 127) << n
+            if c < 128:
+                return v
+            n += 7
+
+    def s():
+        v = u()
+        return v // 2 if v % 2 == 0 else -(v + 1) // 2
+
+    def t():
+        nonlocal i
+        n = u()
+        i += n
+        return datos[i - n:i].decode("utf-8")
+
+    if datos[:4] != b"TPB1":
+        raise ValueError("No es un paquete de horarios")
+    i = 4
+    if u() != VERSION:
+        raise ValueError("Versión de paquete desconocida")
+    p = {"region": t(), "zona_horaria": t(), "dia_base": u(), "dias": u(), "meta": json.loads(t())}
+    p["operadores"] = [(t(), t()) for _ in range(u())]
+    p["lineas"] = [{"id": t(), "operador": u(), "corto": t(), "largo": t(), "modo": MODOS[u()], "color": u(), "color_texto": u(),
+                    "vivo": t(), "aproximada": u() == 1} for _ in range(u())]
+    p["paradas"] = []
+    lat = lon = 0
+    for _ in range(u()):
+        x = {"id": t(), "codigo": t(), "nombre": t(), "detalle": t()}
+        lat += s()
+        lon += s()
+        p["paradas"].append(x | {"lat": lat / 1e6, "lon": lon / 1e6, "tipo": u(), "madre": u() - 1, "zona": t(), "silla": u(), "vivo": t(),
+                                 "transbordo_s": u(), "entrada_s": u()})
+    p["servicios"] = []
+    ancho = (p["dias"] + 7) // 8
+    for _ in range(u()):
+        p["servicios"].append(int.from_bytes(datos[i:i + ancho], "little"))
+        i += ancho
+    p["formas"] = []
+    for _ in range(u()):
+        puntos, lat, lon = [], 0, 0
+        for _ in range(u()):
+            lat += s()
+            lon += s()
+            puntos.append((lat, lon))
+        p["formas"].append(tuple(puntos))
+    p["perfiles"] = []
+    for _ in range(u()):
+        perfil, antes = [], 0
+        for _ in range(u()):
+            llega = antes + u()
+            antes = llega + u()
+            perfil += [llega, antes]
+        p["perfiles"].append(tuple(perfil))
+    p["patrones"] = []
+    for _ in range(u()):
+        x = {"linea": u(), "sentido": u(), "destino": t(), "paradas": []}
+        antes = 0
+        for _ in range(u()):
+            antes += s()
+            x["paradas"].append(antes)
+        x |= {"subir_hasta": u(), "forma": u() - 1, "viajes": []}
+        con_ref, n, antes = u() == 1, u(), 0
+        for _ in range(n):
+            antes += u()
+            x["viajes"].append((antes, u(), u(), t() if con_ref else ""))
+        p["patrones"].append(x)
+    if i != len(datos):
+        raise ValueError("Sobran datos al final del paquete")
+    return p

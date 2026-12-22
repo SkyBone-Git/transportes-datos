@@ -318,6 +318,7 @@ def main():
     a.add_argument("--copias")
     a.add_argument("--hoy")
     a.add_argument("--anterior", help="manifiesto publicado, para comparar")
+    a.add_argument("--retrasos", help="tabla de retrasos ya validada (si existe)")
     a.add_argument("--clave", help="clave privada de firma (o variable CLAVE_FIRMA)")
     a.add_argument("--url", default="", help="dirección base donde se publicará el paquete")
     o = a.parse_args()
@@ -348,6 +349,12 @@ def main():
                   "bytes": len(comprimido), "bytes_abierto": len(datos), "sha256": hashlib.sha256(comprimido).hexdigest(),
                   "desde": hoy.isoformat(), "hasta": (hoy + dt.timedelta(days=cfg["dias"] - 2)).isoformat(),
                   "conectores": cfg["conectores"], "informe": informe}
+    if o.retrasos and os.path.exists(o.retrasos):
+        with open(o.retrasos, "rb") as f:
+            tabla = f.read()
+        with open(f"{o.salida}/{cfg['id']}.retrasos.json", "wb") as f:
+            f.write(tabla)
+        manifiesto["retrasos_sha256"] = hashlib.sha256(tabla).hexdigest()
     texto = json.dumps(manifiesto, ensure_ascii=False, indent=1).encode()
     with open(f"{o.salida}/{cfg['id']}.json", "wb") as f:
         f.write(texto)
