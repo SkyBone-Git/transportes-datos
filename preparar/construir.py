@@ -239,6 +239,11 @@ def construir(cfg, raiz, hoy, carpeta=None):
             "fecha": hoy.isoformat(), "nota": "Frecuencias aproximadas: el CRTM ya no publica el horario de Metro."})
         informe["metro"] = {"lineas": len(ls), "paradas": len(ps), "patrones": len(pt), "viajes": sum(len(p["viajes"]) for p in pt)}
         lista = list(paradas.values())
+        for e in capa(m["servicio"], "M5_Red", 0, carpeta):
+            z, geo = e["attributes"].get("CORONATARIFARIA"), e["geometry"]
+            for p in lista:
+                if z and p["id"].startswith("renfe:") and not p["zona"] and distancia(geo["y"], geo["x"], p["lat"], p["lon"]) < 400:
+                    p["zona"] = z
         accesos = leer_accesos(m["servicio"], "M4_Red", "crtm:par_4_", lista, carpeta)
         for nombre, prefijo in cfg["accesos"]:
             accesos += leer_accesos(m["servicio"], nombre, prefijo + ("par_10_" if nombre == "M10_Red" else ""), lista, carpeta)
