@@ -1,0 +1,16 @@
+{
+  "desde": "2027-01-01",
+  "hasta": "2027-12-31",
+  "fuente": "Cuadro tarifario 2027 del CRTM, según prensa del 10-12-2026",
+  "web": "https://www.crtm.es/billetes-y-tarifas",
+  "moneda": "EUR",
+  "zonas": ["A", "B1", "B2", "B3", "C1", "C2", "E1", "E2"],
+  "abono_30_dias": {"A": 32.70, "B1": 38.20, "B2": 43.20, "B3": 49.20, "C1": 49.20, "C2": 49.20},
+  "abono_interzonal": 28.70,
+  "abono_joven": 10.00,
+  "gratis": {"hasta_edad": 14, "desde_edad": 65},
+  "joven": {"desde_edad": 15, "hasta_edad": 25},
+  "diez_viajes": {"precio": 7.30, "zonas": ["A"], "modos": ["metro", "bus_urbano", "metro_ligero"], "nota": "En Metro Ligero, solo ML1. No permite transbordos: se paga un viaje por cada validación."},
+  "sencillo": {"precio": 1.50, "zonas": ["A"], "modos": ["metro", "bus_urbano"]},
+  "nota": "Los billetes sueltos de Cercanías, interurbanos y fuera de la zona A no están incluidos: consulta la web oficial."
+}

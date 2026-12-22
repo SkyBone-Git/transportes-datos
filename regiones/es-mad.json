@@ -1,0 +1,47 @@
+{
+  "id": "es-mad",
+  "nombre": "Comunidad de Madrid",
+  "zona_horaria": "Europe/Madrid",
+  "dias": 45,
+  "centro": [40.4168, -3.7038],
+  "limites": [39.80, -4.70, 41.25, -2.95],
+  "operadores": {
+    "metro": "Metro de Madrid",
+    "renfe": "Renfe Cercanías",
+    "ml": "Metro Ligero",
+    "emt": "EMT Madrid",
+    "inter": "Autobuses interurbanos",
+    "urb": "Autobuses urbanos de municipios"
+  },
+  "gtfs": [
+    {"clave": "renfe", "url": "https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip",
+     "modo": "cercanias", "prefijo_linea": "10T", "prefijo_parada": "renfe:", "guardar_viaje": true, "minimo_viajes": 1500,
+     "nombre": "Horarios de Cercanías", "autor": "Renfe Operadora", "web": "https://data.renfe.com/dataset/horarios-cercanias",
+     "licencia": "CC BY 4.0", "comercial": true},
+    {"clave": "ml", "url": "https://www.arcgis.com/sharing/rest/content/items/aaed26cc0ff64b0c947ac0bc3e033196/data",
+     "modo": "metro_ligero", "prefijo_parada": "crtm:", "minimo_viajes": 500,
+     "nombre": "Red de Metro Ligero", "autor": "CRTM", "web": "https://datos.crtm.es", "licencia": "LDA CRTM", "comercial": true},
+    {"clave": "emt", "url": "https://www.arcgis.com/sharing/rest/content/items/868df0e58fca47e79b942902dffd7da0/data",
+     "modo": "bus_urbano", "prefijo_parada": "emt:", "modo_vivo": "6", "zona": "A", "minimo_viajes": 30000,
+     "nombre": "Red de EMT", "autor": "EMT Madrid y CRTM", "web": "https://datos.crtm.es", "licencia": "LDA CRTM y condiciones de EMT Madrid", "comercial": true},
+    {"clave": "inter", "url": "https://www.arcgis.com/sharing/rest/content/items/885399f83408473c8d815e40c5e702b7/data",
+     "modo": "interurbano", "prefijo_parada": "crtm:", "minimo_viajes": 15000,
+     "nombre": "Red de autobuses interurbanos", "autor": "CRTM", "web": "https://datos.crtm.es", "licencia": "LDA CRTM", "comercial": true},
+    {"clave": "urb", "url": "https://www.arcgis.com/sharing/rest/content/items/357e63c2904f43aeb5d8a267a64346d8/data",
+     "modo": "bus_municipal", "prefijo_parada": "crtm:", "minimo_viajes": 5000,
+     "nombre": "Autobuses urbanos de otros municipios", "autor": "CRTM", "web": "https://datos.crtm.es", "licencia": "LDA CRTM", "comercial": true}
+  ],
+  "metro": {
+    "servicio": "https://services5.arcgis.com/UxADft6QPcvFyDU1/arcgis/rest/services/",
+    "frecuencias": "fijos/metro_frecuencias.json",
+    "nombre": "Red de Metro (elementos de la red)", "autor": "CRTM", "web": "https://datos.crtm.es", "licencia": "LDA CRTM", "comercial": true
+  },
+  "accesos": [["M5_Red", "renfe:"], ["M10_Red", "crtm:"]],
+  "aparcamientos": "AparcamientosCM",
+  "tarifas": "fijos/tarifas_es-mad.json",
+  "conectores": {
+    "renfe_rt": {"activo": true, "base": "https://gtfsrt.renfe.com/"},
+    "crtm": {"activo": true, "base": "https://www.crtm.es/widgets/api/"},
+    "emt": {"activo": true, "base": "https://openapi.emtmadrid.es/"}
+  }
+}
