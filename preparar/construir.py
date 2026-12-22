@@ -179,7 +179,7 @@ def leer_accesos(servicio, nombre, prefijo, paradas, carpeta):
     aptas = {x["madre"] for x in salida if x["silla"] == 1}
     con_bocas = {x["madre"] for x in salida}
     for p in candidatas:
-        if p["id"] in aptas:
+        if p["id"] in aptas and not p.get("anden_inaccesible"):
             p["silla"] = 1
         elif p["id"] in con_bocas:
             p["silla"] = 2

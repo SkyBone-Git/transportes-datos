@@ -120,7 +120,9 @@ def construir(cfg, raiz, carpeta, base, dias, festivos):
         cambio, entrada = transbordo(por_estacion[cod])
         paradas[cod] = {"id": f"crtm:par_4_{cod}", "codigo": cod, "nombre": titulo(a["DENOMINACION"]), "detalle": "",
                         "lat": e["geometry"]["y"], "lon": e["geometry"]["x"], "tipo": 0, "madre": None,
-                        "zona": a["CORONATARIFARIA"] or "", "silla": 0, "vivo": f"4_{cod}",
+                        "zona": a["CORONATARIFARIA"] or "", "silla": 0,
+                        # Una boca con ascensor no basta: el andén también tiene que ser accesible.
+                        "anden_inaccesible": any(x["ACCESOMINUSVALIDOS"] == "N" for x in por_estacion[cod]), "vivo": f"4_{cod}",
                         "transbordo_s": cambio, "entrada_s": entrada}
 
     servicios = {"L-J": 0, "V": 0, "S": 0, "F": 0}
