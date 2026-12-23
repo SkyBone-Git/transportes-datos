@@ -152,7 +152,7 @@ def leer_gtfs(cfg, g, base, dias):
         cambio, entrada = TRANSBORDO.get(modo, (60, 0))
         vivo = f["stop_id"][4:] if f["stop_id"].startswith("par_") else (f"6_{f['stop_id']}" if clave == "emt" else "")
         nombre = " ".join(f["stop_name"].split())
-        paradas.append({"id": pref + f["stop_id"], "codigo": cod, "nombre": metro.titulo(nombre) if nombre.isupper() else nombre,
+        paradas.append({"id": pref + f["stop_id"], "codigo": cod, "nombre": metro.titulo(nombre) if nombre.replace("º", "").replace("ª", "").isupper() else nombre,
                         "detalle": f.get("stop_desc", ""), "lat": float(f["stop_lat"]), "lon": float(f["stop_lon"]), "tipo": 0,
                         "madre": None, "zona": f.get("zone_id") or cfg.get("zona", ""), "silla": int(f.get("wheelchair_boarding") or 0),
                         "vivo": vivo, "transbordo_s": cambio, "entrada_s": entrada})
@@ -160,7 +160,7 @@ def leer_gtfs(cfg, g, base, dias):
     salida = []
     for (lid, sentido, sec), x in patrones.items():
         cartel = x["carteles"].most_common(1)[0][0] or nombres.get(pref + sec[-1], "")
-        salida.append({"linea": lid, "sentido": sentido, "destino": metro.titulo(cartel) if cartel.isupper() else cartel,
+        salida.append({"linea": lid, "sentido": sentido, "destino": metro.titulo(cartel) if cartel.replace("º", "").replace("ª", "").isupper() else cartel,
                        "paradas": [pref + s for s in sec], "subir_hasta": len(sec),
                        "forma": x["formas"].most_common(1)[0][0] if x["formas"] else None, "viajes": x["viajes"]})
     usan = {p["linea"] for p in salida}
