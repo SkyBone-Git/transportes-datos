@@ -130,3 +130,5 @@ def test_publicar_sin_permiso_no_hace_nada_y_con_permiso_actualiza(tmp_path, mon
 
     assert "Publicado" in publicar.publicar({"hasta": "2027-01-01"}, abrir_falso)
     assert [p.method for p in vistos] == ["GET", "PUT"] and b"secreto" not in vistos[1].data
+    enviado = json.loads(vistos[1].data)  # repositorio público: nunca el correo de la cuenta
+    assert all(enviado[k]["email"].endswith("@users.noreply.github.com") for k in ("author", "committer"))

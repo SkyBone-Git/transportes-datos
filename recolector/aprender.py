@@ -10,6 +10,7 @@ import datetime as dt
 import json
 import os
 import sqlite3
+from array import array
 from collections import defaultdict
 from zoneinfo import ZoneInfo
 
@@ -20,6 +21,7 @@ MIN_DIAS_CELDA = 5     # días distintos por celda
 MEJORA = 0.95          # el error tiene que bajar al menos un 5 %
 MIN_LINEA = 300        # pasos para decir algo de una línea
 PUNTUAL = 180
+CENTRO = 1 << 15     # para guardar el retraso (hasta 3 h) siempre en positivo
 
 
 def franja(hora):
@@ -40,23 +42,24 @@ def aprender(bd, festivos, zona):
     hoy = bd.execute("SELECT max(dia) FROM paso").fetchone()[0]
     dias = [d for (d,) in bd.execute("SELECT DISTINCT dia FROM paso ORDER BY dia")]
     tabla = {"formato": 1, "dias": len(dias), "hasta": (EPOCA + dt.timedelta(days=hoy)).isoformat() if hoy else "", "celdas": {}, "lineas": {}}
-    por_linea = defaultdict(list)
-    celdas = defaultdict(list)
+    # Día y retraso van juntos en un número de 4 bytes: 120 días son millones de pasos y la Raspberry comparte memoria con Kodi.
+    celdas = defaultdict(lambda: array("i"))
     for dia, parada, linea, previsto, retraso in bd.execute("SELECT dia, parada, linea, previsto, retraso FROM paso"):
         local = dt.datetime.fromtimestamp(previsto, zona)
         f, d = franja(local.hour), tipo_dia(local.date(), festivos)
-        por_linea[linea].append(retraso)
+        junto = (dia << 16) + retraso + CENTRO
         for clave in (f"{linea}|{parada}|{f}|{d}", f"{linea}|*|{f}|{d}", f"{linea}|*|*|*"):
-            celdas[clave].append((dia, retraso))
-    for linea, v in por_linea.items():
-        if len(v) >= MIN_LINEA:
-            v.sort()
-            tabla["lineas"][linea] = [round(100 * sum(r < PUNTUAL for r in v) / len(v)), max(0, parte(v, 0.5)), max(0, parte(v, 0.9)), len(v)]
+            celdas[clave].append(junto)
+    for clave, juntos in celdas.items():
+        if clave.endswith("|*|*|*") and len(juntos) >= MIN_LINEA:
+            v = sorted((j & 0xFFFF) - CENTRO for j in juntos)
+            tabla["lineas"][clave.split("|")[0]] = [round(100 * sum(r < PUNTUAL for r in v) / len(v)), max(0, parte(v, 0.5)), max(0, parte(v, 0.9)), len(v)]
     if len(dias) < MIN_DIAS:
         return tabla
     # Los últimos días se apartan para comprobar.
     corte = dias[-max(3, len(dias) // 5)]
-    for clave, v in celdas.items():
+    for clave, juntos in celdas.items():
+        v = [(j >> 16, (j & 0xFFFF) - CENTRO) for j in juntos]
         antes = sorted(r for d, r in v if d < corte)
         despues = [r for d, r in v if d >= corte]
         if len(antes) < MIN_PASOS or len(despues) < MIN_PASOS // 5 or len({d for d, _ in v}) < MIN_DIAS_CELDA:

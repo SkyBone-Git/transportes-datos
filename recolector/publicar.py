@@ -11,6 +11,8 @@ import urllib.error
 import urllib.request
 
 ARCHIVO = "es-mad.retrasos.json"
+# Sin esto GitHub firma con el correo de la cuenta, y el repositorio es público.
+QUIEN = {"name": "SkyBone-Git", "email": "189542979+SkyBone-Git@users.noreply.github.com"}
 
 
 def publicar(tabla, abrir=urllib.request.urlopen):
@@ -30,7 +32,7 @@ def publicar(tabla, abrir=urllib.request.urlopen):
             return json.loads(r.read())
 
     datos = json.dumps(tabla, ensure_ascii=False, separators=(",", ":")).encode()
-    cuerpo = {"message": f"Retrasos hasta {tabla['hasta']}", "content": base64.b64encode(datos).decode()}
+    cuerpo = {"message": f"Retrasos hasta {tabla['hasta']}", "content": base64.b64encode(datos).decode(), "author": QUIEN, "committer": QUIEN}
     try:
         cuerpo["sha"] = pedir("GET")["sha"]
     except urllib.error.HTTPError as e:
