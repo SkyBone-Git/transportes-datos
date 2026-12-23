@@ -50,6 +50,34 @@ def enderezar(lista, margen=300):
     return salida
 
 
+def repartir(lista, donde):
+    """Algunos viajes de autobús traen la misma hora en muchas paradas seguidas, como si se llegara al instante.
+
+    Se reparte el tiempo según la distancia, sin adelantar nunca una hora publicada. Devuelve (pasos, ¿se ha estimado algo?).
+    Las horas van redondeadas a minutos, así que dos paradas cercanas con la misma hora son normales.
+    """
+    saltos = [distancia(*donde[a[3]], *donde[b[3]]) for a, b in zip(lista, lista[1:])]
+    malos, i = set(), 0
+    while i < len(saltos):
+        j, metros = i, 0
+        while j < len(saltos) and lista[j + 1][1] <= lista[j][2]:
+            metros += saltos[j]
+            j += 1
+        if metros > 1000:
+            malos.update(range(i, j))
+        i = max(j, i + 1)
+    if not malos:
+        return lista, False
+    salida = [lista[0]]
+    for i, (orden, llega, sale, parada) in enumerate(lista[1:]):
+        if i in malos:
+            # Unos 18 km/h entre paradas de ciudad y 50 km/h por carretera, en línea recta.
+            llega = max(llega, salida[-1][2] + round(saltos[i] / (14 if saltos[i] > 1500 else 5)))
+        llega = max(llega, salida[-1][2] + round(saltos[i] / 30))
+        salida.append((orden, llega, max(llega, sale), parada))
+    return salida, True
+
+
 def leer_gtfs(cfg, g, base, dias):
     """Líneas, paradas y patrones de un GTFS, solo con los servicios que circulan en el periodo."""
     modo, clave = cfg["modo"], cfg["clave"]
@@ -86,6 +114,8 @@ def leer_gtfs(cfg, g, base, dias):
     formas = {k: simplificar([(a, b) for _, a, b in sorted(v)]) for k, v in formas.items()}
 
     pref = cfg["prefijo_parada"]
+    donde = {f["stop_id"]: (float(f["stop_lat"]), float(f["stop_lon"])) for f in g.filas("stops.txt")} if modo != "cercanias" else {}
+    estimados, todos = collections.Counter(), collections.Counter()
     patrones, usadas, raros = {}, set(), 0
     for t, lista in pasos.items():
         lista = enderezar(sorted(lista))
@@ -93,6 +123,10 @@ def leer_gtfs(cfg, g, base, dias):
         if len(lista) < 2 or any(b[1] < a[2] for a, b in zip(lista, lista[1:])):
             raros += 1
             continue
+        if donde:
+            lista, estimado = repartir(lista, donde)
+            todos[ruta] += 1
+            estimados[ruta] += estimado
         inicio = lista[0][2]
         perfil = tuple(x for i, p in enumerate(lista) for x in ((0, 0) if i == 0 else (p[1] - inicio, p[2] - inicio)))
         paradas = tuple(p[3] for p in lista)
@@ -103,6 +137,12 @@ def leer_gtfs(cfg, g, base, dias):
         if forma in formas:
             x["formas"][formas[forma]] += 1
         x["viajes"].append((inicio, v, perfil, t if cfg.get("guardar_viaje") else ""))
+
+    for ruta, n in estimados.items():
+        if n > todos[ruta] / 2:
+            lineas[ruta]["aproximada"] = True
+    if estimados.total():
+        print(f"{clave}: {estimados.total()} viajes sin horas intermedias, repartidas por distancia", flush=True)
 
     paradas = []
     for f in g.filas("stops.txt"):
@@ -181,6 +221,9 @@ def preparar_gtfs(c, hoy, base, dias, carpeta):
     if c["clave"] == "ml":
         festivos = {fecha(f["date"]) for f in g.filas("calendar_dates.txt") if f["exception_type"] == "1" and f["service_id"].endswith("I13")}
     informe = {"lineas": len(ls), "paradas": len(ps), "patrones": len(pt), "viajes": n, "descartados": raros, "hasta": ultimo.isoformat()}
+    con = {x["corto"] for x in ls}
+    if c["modo"] == "interurbano":
+        informe["sin_horario"] = sorted({f["route_short_name"] for f in g.filas("routes.txt")} - con)
     print(f"{c['clave']}: {informe} ({time.time() - t0:.0f} s)", flush=True)
     return ls, ps, pt, informe, festivos
 
@@ -245,6 +288,7 @@ def construir(cfg, raiz, hoy, carpeta=None):
         tarifas = json.load(f)
     meta = {"nombre": cfg["nombre"], "creado": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "centro": cfg["centro"],
             "limites": cfg["limites"], "fuentes": fuentes, "tarifas": tarifas, "aparcamientos": aparcamientos,
+            "sin_horario": [x for c in cfg["gtfs"] for x in informe[c["clave"]].get("sin_horario", [])],
             "avisos": especiales.avisos(especial.get("avisos", []), base, dias),
             "festivos": sorted(f.isoformat() for f in festivos if base <= f < base + dt.timedelta(days=dias))}
     return numerar(cfg, meta, base, dias, lineas, paradas, patrones), informe

@@ -6,7 +6,7 @@ import pytest
 
 from preparar import especiales, metro
 from preparar.binario import Escritor
-from preparar.construir import comparar, enderezar, leer_gtfs, simplificar
+from preparar.construir import comparar, enderezar, leer_gtfs, repartir, simplificar
 from preparar.gtfs import Gtfs, calendario, segundos, ultimo_dia
 
 CFG = {"clave": "x", "modo": "cercanias", "prefijo_parada": "x:", "prefijo_linea": "10T", "guardar_viaje": True}
@@ -79,6 +79,19 @@ def test_metro_completa_la_cabecera():
     assert r[0]["estaciones"] == ["A", "B", "C"] and r[0]["segundos"] == [0, 100, 200]
     c = metro.recorridos([tramo("6-1", "1", 2, "B"), tramo("6-1", "1", 3, "A")])
     assert c[0]["estaciones"] == ["A", "B", "A"] and c[0]["circular"]
+
+
+def test_reparte_las_horas_que_faltan():
+    donde = {str(i): (40 + i * 0.01, -3.0) for i in range(6)}  # 1,1 km entre paradas
+    ceros = [(i, 0, 0, str(i)) for i in range(6)]
+    r, estimado = repartir(ceros, donde)
+    horas = [x[1] for x in r]
+    assert estimado and horas == sorted(set(horas)) and 900 < horas[-1] < 1300
+    # Las horas que sí vienen se respetan.
+    r, _ = repartir([(0, 0, 0, "0"), (1, 0, 0, "1"), (2, 3000, 3000, "2")], donde)
+    assert r[2][1] == 3000 and 0 < r[1][1] < 3000
+    cerca = {"0": (40, -3.0), "1": (40.002, -3.0)}
+    assert repartir([(0, 60, 60, "0"), (1, 60, 60, "1")], cerca) == ([(0, 60, 60, "0"), (1, 60, 60, "1")], False)
 
 
 BASE = dt.date(2026, 12, 23)
