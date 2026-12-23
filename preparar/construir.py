@@ -13,7 +13,7 @@ import math
 import os
 import time
 
-from . import metro
+from . import especiales, metro
 from .binario import escribir
 from .trazos import simplificar
 from .fuentes import bajar_o_copia, capa
@@ -234,10 +234,18 @@ def construir(cfg, raiz, hoy, carpeta=None):
                                       "pago": a["PAGO"] or "", "zona": a["CORONA_TARIFARIA"] or "", "lat": round(a["Latitud"], 6), "lon": round(a["Longitud"], 6)})
         print("metro:", informe["metro"], "accesos:", informe["accesos"], "aparcamientos:", len(aparcamientos), flush=True)
 
+    especial = {}
+    if cfg.get("especiales"):
+        with open(f"{raiz}/{cfg['especiales']}", encoding="utf-8") as f:
+            especial = json.load(f)
+        patrones = especiales.horarios(especial["horarios"], lineas, patrones, base, dias)
+        patrones = especiales.cortes(especial["cortes"], paradas, patrones, base, dias)
+
     with open(f"{raiz}/{cfg['tarifas']}", encoding="utf-8") as f:
         tarifas = json.load(f)
     meta = {"nombre": cfg["nombre"], "creado": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "centro": cfg["centro"],
             "limites": cfg["limites"], "fuentes": fuentes, "tarifas": tarifas, "aparcamientos": aparcamientos,
+            "avisos": especiales.avisos(especial.get("avisos", []), base, dias),
             "festivos": sorted(f.isoformat() for f in festivos if base <= f < base + dt.timedelta(days=dias))}
     return numerar(cfg, meta, base, dias, lineas, paradas, patrones), informe
 

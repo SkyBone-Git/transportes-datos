@@ -38,6 +38,7 @@
   },
   "accesos": [["M5_Red", "renfe:"], ["M10_Red", "crtm:"]],
   "aparcamientos": "AparcamientosCM",
+  "especiales": "regiones/es-mad-especiales.json",
   "tarifas": "fijos/tarifas_es-mad.json",
   "conectores": {
     "renfe_rt": {"activo": true, "base": "https://gtfsrt.renfe.com/"},

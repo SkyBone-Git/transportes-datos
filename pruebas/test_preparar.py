@@ -4,7 +4,7 @@ import zipfile
 
 import pytest
 
-from preparar import metro
+from preparar import especiales, metro
 from preparar.binario import Escritor
 from preparar.construir import comparar, enderezar, leer_gtfs, simplificar
 from preparar.gtfs import Gtfs, calendario, segundos, ultimo_dia
@@ -79,6 +79,30 @@ def test_metro_completa_la_cabecera():
     assert r[0]["estaciones"] == ["A", "B", "C"] and r[0]["segundos"] == [0, 100, 200]
     c = metro.recorridos([tramo("6-1", "1", 2, "B"), tramo("6-1", "1", 3, "A")])
     assert c[0]["estaciones"] == ["A", "B", "A"] and c[0]["circular"]
+
+
+BASE = dt.date(2026, 12, 23)
+
+
+def test_dia_especial_quita_solo_los_viajes_que_no_circulan():
+    lineas = [{"id": "m:1", "operador": "m", "corto": "1"}, {"id": "m:N1", "operador": "m", "corto": "N1"}]
+    p = [{"linea": l, "viajes": [(h * 3600, 0b111, (0, 0), "") for h in (6, 12, 23)]} for l in ("m:1", "m:N1")]
+    r = especiales.horarios([{"operador": "m", "dia": "2026-12-24", "hasta": "21:30", "sin_nocturnos": True},
+                             {"operador": "m", "dia": "2026-12-25", "desde": "08:00", "sin_nocturnos": True},
+                             {"operador": "m", "dia": "2020-01-01", "hasta": "00:00"}], lineas, p, BASE, 3)
+    assert [v[1] for v in r[0]["viajes"]] == [0b011, 0b111, 0b101]
+    assert [v[1] for v in r[1]["viajes"]] == [0b111] * 3
+
+
+def test_corte_en_la_circular_va_por_el_otro_lado():
+    paradas = {x: {"nombre": x} for x in "ABCDE"}
+    vuelta = list("ABCDEABCDEA")
+    p = {"linea": "m:6", "destino": "Circular", "paradas": vuelta, "subir_hasta": 5, "forma": None,
+         "viajes": [(100, 0b11, tuple(v for i in range(11) for v in (i * 60, i * 60)), "")]}
+    r = especiales.cortes([{"linea": "m:6", "desde": "2026-12-24", "hasta": "2026-12-30", "entre": ["B", "D"], "cerrada": "C"}], paradas, [p], BASE, 2)
+    assert r[0]["viajes"][0][1] == 0b01
+    assert r[1]["paradas"] == ["D", "E", "A", "B"] and r[1]["destino"] == "B" and r[1]["subir_hasta"] == 4
+    assert r[1]["viajes"] == [(100, 0b10, (0, 0, 60, 60, 120, 120, 180, 180), "")]
 
 
 def test_metro_une_el_trazado_de_los_tramos():

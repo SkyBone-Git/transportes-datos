@@ -1,0 +1,26 @@
+{
+ "horarios": [
+  {"operador": "metro", "dia": "2026-12-24", "hasta": "21:30", "nota": "Cierra a las 22:00 y se entra hasta las 21:30"},
+  {"operador": "metro", "dia": "2026-12-25", "desde": "08:00"},
+  {"operador": "metro", "dia": "2027-01-01", "desde": "07:00"},
+  {"operador": "emt", "dia": "2026-12-24", "hasta": "20:30", "sin_nocturnos": true},
+  {"operador": "emt", "dia": "2026-12-25", "desde": "07:15", "sin_nocturnos": true},
+  {"operador": "emt", "dia": "2026-12-31", "hasta": "21:30", "sin_nocturnos": true},
+  {"operador": "emt", "dia": "2027-01-01", "desde": "07:15", "sin_nocturnos": true}
+ ],
+ "cortes": [
+  {"linea": "metro:6", "desde": "2026-12-26", "hasta": "2027-01-04", "entre": ["Ciudad Universitaria", "Plaza Eliptica"], "cerrada": "Moncloa"}
+ ],
+ "avisos": [
+  {"desde": "2026-12-24", "hasta": "2026-12-24", "titulo": "Nochebuena: todo cierra antes", "texto": "Metro cierra a las 22:00 y se entra hasta las 21:30. Los últimos autobuses de EMT salen entre las 20:30 y las 20:45. En Cercanías e interurbanos, confirma la última salida."},
+  {"desde": "2026-12-25", "hasta": "2026-12-25", "titulo": "Navidad: empieza más tarde", "texto": "Metro abre a las 8:00 y los autobuses de EMT empiezan entre las 7:15 y las 8:45. Hay menos servicio en todas partes."},
+  {"desde": "2026-12-31", "hasta": "2026-12-31", "titulo": "Nochevieja: horario especial", "texto": "Los últimos autobuses de EMT salen entre las 21:30 y las 21:45. La estación de Sol cierra a ratos por las campanadas."},
+  {"desde": "2027-01-01", "hasta": "2027-01-01", "titulo": "Año Nuevo: empieza más tarde", "texto": "Metro abre a las 7:00 y los autobuses de EMT empiezan entre las 7:15 y las 8:45."},
+  {"desde": "2026-12-26", "hasta": "2027-01-04", "titulo": "Línea 6 de Metro cortada", "texto": "Sin trenes entre Ciudad Universitaria y Plaza Elíptica por obras, del 26 de diciembre al 4 de enero. Hay un autobús gratuito por superficie, que esta app no incluye en las rutas."}
+ ],
+ "fuentes": [
+  "https://www.metromadrid.es/es/nota-de-prensa/2026-12-22/la-comunidad-de-madrid-refuerza-hasta-un-200-el-servicio-de-metro-y-20-lineas-de-autobuses-durante-la-navidad",
+  "https://www.madridactual.es/noticias-regionales/transportes/metro-20-lineas-emt-refuerzan-servicio-navidad-20261222-8135449.html",
+  "https://www.miracorredor.tv/madrid/horarios-metro-autobuses-cercanias-madrid-nochebuena-navidad-2026/20261223100438107794.html"
+ ]
+}
