@@ -81,6 +81,17 @@ def test_metro_completa_la_cabecera():
     assert c[0]["estaciones"] == ["A", "B", "A"] and c[0]["circular"]
 
 
+def test_metro_une_el_trazado_de_los_tramos():
+    def con(t, *puntos):
+        t["geometry"] = {"paths": [[[lo, la] for la, lo in puntos]]}
+        return t
+    l = [con(tramo("1", "1", 2, "B"), (40.0, -3.0), (40.1, -3.1)), con(tramo("1", "1", 3, "C"), (40.1, -3.1), (40.2, -3.0)),
+         tramo("1", "2", 2, "B"), tramo("1", "2", 3, "A")]
+    r = metro.recorridos(l)
+    assert r[0]["trazo"] == [(40.0, -3.0), (40.1, -3.1), (40.1, -3.1), (40.2, -3.0)]
+    assert r[1]["trazo"] == []  # sin geometría, sin trazado
+
+
 def test_metro_madrugada_va_al_final_del_dia():
     h = metro.salidas([[0, 3600, 900], [21600, 23400, 600]])
     assert h == [21600, 22200, 22800, 86400, 87300, 88200, 89100]

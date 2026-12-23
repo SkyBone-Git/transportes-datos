@@ -10,6 +10,7 @@ import json
 import re
 
 from .fuentes import capa
+from .trazos import simplificar
 
 COLORES = {"1": 0x2DBEF0, "2": 0xED1C24, "3": 0xFFD000, "4": 0xB65518, "5": 0x8FD400, "6": 0x98989B, "7": 0xEE7518,
            "8": 0xEC82B1, "9": 0xA60084, "10": 0x005AA9, "11": 0x009B3A, "12": 0xA49800, "R": 0x0055A5}
@@ -30,6 +31,7 @@ def recorridos(tramos):
     grupos = collections.defaultdict(list)
     for t in tramos:
         a = t["attributes"]
+        a["TRAZO"] = [(la, lo) for p in (t.get("geometry") or {}).get("paths", []) for lo, la in p]
         grupos[a["NUMEROLINEAUSUARIO"], a["SENTIDO"], a["CODIGOITINERARIO"]].append(a)
     por_linea = collections.defaultdict(dict)
     for (linea, sentido, _), lista in grupos.items():
@@ -52,7 +54,9 @@ def recorridos(tramos):
                 total += metros / (kmh / 3.6) + PARADA_S
                 tiempos.append(round(total))
             salida.append({"linea": linea, "sentido": int(sentido) - 1, "circular": circular,
-                           "estaciones": estaciones, "segundos": tiempos})
+                           "estaciones": estaciones, "segundos": tiempos,
+                           # Cada tramo va de la estación anterior a la suya. Si falta alguno, mejor sin trazado que con saltos.
+                           "trazo": [q for a in lista for q in a["TRAZO"]] if all(len(a["TRAZO"]) > 1 for a in lista) else []})
     return salida
 
 
@@ -145,17 +149,19 @@ def construir(cfg, raiz, carpeta, base, dias, festivos):
         if faltan:
             raise ValueError(f"Metro {r['linea']}: estaciones desconocidas {faltan}")
         subir = len(est)
+        trazo = r["trazo"]
         if r["circular"]:
             # Dos vueltas seguidas para no obligar a bajarse en la cabecera; solo se sube en la primera.
             subir = len(est) - 1
             est = est + est[1:]
             seg = seg + [seg[-1] + x for x in seg[1:]]
+            trazo = trazo * 2
         perfil = tuple(v for x in seg for v in (x, x))
         viajes = [(h, servicios[tipo], perfil, "") for tipo, ventanas in frecuencia_de(r, frecuencias).items() if servicios[tipo]
                   for h in salidas(ventanas)]
         destino = "Circular, andén " + r["linea"][-1] if r["circular"] else paradas[est[-1]]["nombre"]
         patrones.append({"linea": f"metro:{corto}", "sentido": r["sentido"], "destino": destino,
-                         "paradas": [paradas[x]["id"] for x in est], "subir_hasta": subir, "forma": None, "viajes": viajes})
+                         "paradas": [paradas[x]["id"] for x in est], "subir_hasta": subir, "forma": simplificar(trazo) if trazo else None, "viajes": viajes})
     for x in lineas.values():
         extremos = [p["destino"] for p in patrones if p["linea"] == x["id"]]
         x["largo"] = "Circular" if extremos[0].startswith("Circular") else " - ".join(dict.fromkeys(extremos))
