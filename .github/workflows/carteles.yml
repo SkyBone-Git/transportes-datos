@@ -1,0 +1,17 @@
+name: Vigilar carteles
+# Si el Consorcio cambia un cartel copiado a mano, esta tarea falla y GitHub avisa por correo. No toca los datos.
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: python -m preparar.vigilar

@@ -26,6 +26,7 @@
      "nombre": "Red de EMT", "autor": "EMT Madrid y CRTM", "web": "https://datos.crtm.es", "licencia": "LDA CRTM y condiciones de EMT Madrid", "comercial": true},
     {"clave": "inter", "url": "https://www.arcgis.com/sharing/rest/content/items/885399f83408473c8d815e40c5e702b7/data",
      "modo": "interurbano", "prefijo_parada": "crtm:", "minimo_viajes": 15000,
+     "carteles": {"archivo": "fijos/carteles_es-mad.txt", "servicio": "https://services5.arcgis.com/UxADft6QPcvFyDU1/arcgis/rest/services/", "capa": "M8_Red", "numero": 2, "prefijo": "par_8_"},
      "nombre": "Red de autobuses interurbanos", "autor": "CRTM", "web": "https://datos.crtm.es", "licencia": "LDA CRTM", "comercial": true},
     {"clave": "urb", "url": "https://www.arcgis.com/sharing/rest/content/items/357e63c2904f43aeb5d8a267a64346d8/data",
      "modo": "bus_municipal", "prefijo_parada": "crtm:", "minimo_viajes": 5000,

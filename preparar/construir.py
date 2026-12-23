@@ -11,14 +11,16 @@ import hashlib
 import json
 import math
 import os
+import pathlib
 import time
 
-from . import especiales, metro
+from . import carteles, especiales, metro
 from .binario import escribir
 from .trazos import simplificar
 from .fuentes import bajar_o_copia, capa
 from .gtfs import EPOCA, Gtfs, calendario, fecha, segundos, ultimo_dia
 
+RAIZ = pathlib.Path(__file__).resolve().parents[1]
 MODO_VIVO = {"metro_ligero": "10", "bus_urbano": "6", "interurbano": "8", "bus_municipal": "9", "cercanias": "5"}
 COLOR_MODO = {"interurbano": 0x007A33, "bus_municipal": 0xC8102E, "bus_urbano": 0x0178BC, "metro_ligero": 0x3A7DDA, "cercanias": 0xE5202A}
 TRANSBORDO = {"cercanias": (240, 120), "metro_ligero": (90, 30)}
@@ -78,7 +80,26 @@ def repartir(lista, donde):
     return salida, True
 
 
-def leer_gtfs(cfg, g, base, dias):
+def posible(lista, donde):
+    """Viajes de autobús rotos en origen. Devuelve los pasos (recalculados si iba a más de 100 km/h) o `None` si no tiene arreglo.
+
+    Los hay con varios viajes pegados en uno (18 horas pasando una y otra vez por las mismas paradas) y con 30 km en un minuto.
+    """
+    veces = collections.Counter(p[3] for p in lista)
+    dura = lista[-1][1] - lista[0][2]
+    if max(veces.values()) > 2 or dura > 5 * 3600:
+        return None
+    saltos = [distancia(*donde[a[3]], *donde[b[3]]) for a, b in zip(lista, lista[1:])]
+    if sum(saltos) < 5000 or sum(saltos) <= dura * 100 / 3.6:
+        return lista
+    salida = [lista[0]]
+    for (orden, _, _, parada), metros in zip(lista[1:], saltos):
+        llega = salida[-1][2] + round(metros / (14 if metros > 1500 else 5 if metros < 600 else 9))
+        salida.append((orden, llega, llega, parada))
+    return salida
+
+
+def leer_gtfs(cfg, g, base, dias, carpeta=None):
     """Líneas, paradas y patrones de un GTFS, solo con los servicios que circulan en el periodo."""
     modo, clave = cfg["modo"], cfg["clave"]
     bits = calendario(g, base, dias)
@@ -112,11 +133,27 @@ def leer_gtfs(cfg, g, base, dias):
         if f["shape_id"] in formas_usadas:
             formas[f["shape_id"]].append((int(f["shape_pt_sequence"]), float(f["shape_pt_lat"]), float(f["shape_pt_lon"])))
     formas = {k: simplificar([(a, b) for _, a, b in sorted(v)]) for k, v in formas.items()}
+    limites = {}
+    if cfg.get("carteles"):
+        vivas = {v[0] for t, v in viajes.items() if t in pasos}
+        with open(RAIZ / cfg["carteles"]["archivo"], encoding="utf-8") as f:
+            texto = f.read()
+        try:
+            mas = carteles.añadir(cfg["carteles"], texto, g, vivas, lineas, base, dias, {fecha_local(f) for f in FESTIVOS}, carpeta)
+        except (OSError, KeyError) as e:
+            print(f"AVISO: sin los horarios de los carteles: {e!r}", flush=True)
+            mas = {}, {}, {}, {}
+        viajes |= mas[0]
+        pasos |= mas[1]
+        formas |= mas[2]
+        limites = mas[3]
+        for ruta in {v[0] for v in mas[0].values()}:
+            lineas[ruta]["aproximada"] = True
 
     pref = cfg["prefijo_parada"]
     donde = {f["stop_id"]: (float(f["stop_lat"]), float(f["stop_lon"])) for f in g.filas("stops.txt")} if modo != "cercanias" else {}
     estimados, todos = collections.Counter(), collections.Counter()
-    patrones, usadas, raros = {}, set(), 0
+    patrones, usadas, raros, rehechos = {}, set(), 0, 0
     for t, lista in pasos.items():
         lista = enderezar(sorted(lista))
         ruta, v, cartel, sentido, forma = viajes[t]
@@ -125,14 +162,21 @@ def leer_gtfs(cfg, g, base, dias):
             continue
         if donde:
             lista, estimado = repartir(lista, donde)
+            buena = posible(lista, donde)
+            if not buena:
+                raros += 1
+                continue
+            rehechos += buena is not lista
             todos[ruta] += 1
-            estimados[ruta] += estimado
+            estimados[ruta] += estimado or buena is not lista
+            lista = buena
         inicio = lista[0][2]
         perfil = tuple(x for i, p in enumerate(lista) for x in ((0, 0) if i == 0 else (p[1] - inicio, p[2] - inicio)))
         paradas = tuple(p[3] for p in lista)
         usadas.update(paradas)
         k = (lineas[ruta]["id"], sentido, paradas)
-        x = patrones.setdefault(k, {"carteles": collections.Counter(), "formas": collections.Counter(), "viajes": []})
+        x = patrones.setdefault(k, {"carteles": collections.Counter(), "formas": collections.Counter(), "viajes": [],
+                                    "subir_hasta": limites.get((ruta, sentido, paradas), len(paradas))})
         x["carteles"][cartel] += 1
         if forma in formas:
             x["formas"][formas[forma]] += 1
@@ -141,6 +185,8 @@ def leer_gtfs(cfg, g, base, dias):
     for ruta, n in estimados.items():
         if n > todos[ruta] / 2:
             lineas[ruta]["aproximada"] = True
+    if rehechos:
+        print(f"{clave}: {rehechos} viajes imposibles (más de 100 km/h), con la duración recalculada", flush=True)
     if estimados.total():
         print(f"{clave}: {estimados.total()} viajes sin horas intermedias, repartidas por distancia", flush=True)
 
@@ -161,7 +207,7 @@ def leer_gtfs(cfg, g, base, dias):
     for (lid, sentido, sec), x in patrones.items():
         cartel = x["carteles"].most_common(1)[0][0] or nombres.get(pref + sec[-1], "")
         salida.append({"linea": lid, "sentido": sentido, "destino": metro.titulo(cartel) if cartel.replace("º", "").replace("ª", "").isupper() else cartel,
-                       "paradas": [pref + s for s in sec], "subir_hasta": len(sec),
+                       "paradas": [pref + s for s in sec], "subir_hasta": x["subir_hasta"],
                        "forma": x["formas"].most_common(1)[0][0] if x["formas"] else None, "viajes": x["viajes"]})
     usan = {p["linea"] for p in salida}
     unicas = {x["id"]: x for x in lineas.values() if x["id"] in usan}
@@ -213,7 +259,7 @@ def preparar_gtfs(c, hoy, base, dias, carpeta):
     ultimo = ultimo_dia(g)
     if not ultimo or ultimo < hoy:
         raise ValueError(f"{c['clave']}: el horario está caducado (último día {ultimo})")
-    ls, ps, pt, raros = leer_gtfs(c, g, base, dias)
+    ls, ps, pt, raros = leer_gtfs(c, g, base, dias, carpeta)
     n = sum(len(p["viajes"]) for p in pt)
     if n < c["minimo_viajes"]:
         raise ValueError(f"{c['clave']}: solo {n} viajes; se esperaban al menos {c['minimo_viajes']}")

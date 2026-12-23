@@ -7,3 +7,5 @@ Datos **elaborados** (reordenados y simplificados), no en bruto. Este proyecto n
 - **Origen de los datos: Renfe Operadora** — horarios de Cercanías. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Fuente: [data.renfe.com](https://data.renfe.com).
 
 La fecha de cada fuente va dentro del paquete y del manifiesto. Las frecuencias de Metro son aproximadas: proceden del último horario que publicó el CRTM (27-05-2025).
+
+El horario de 19 líneas interurbanas (196, 223, 224, 224A, 226, 227, 229, 720 a 728, 819, N702 y N908) no viene en los datos abiertos. Sus salidas están copiadas de los [carteles oficiales del Consorcio](https://www.crtm.es/) (`fijos/carteles_es-mad.txt`), y las horas de las paradas intermedias están calculadas: son aproximadas.

@@ -4,6 +4,7 @@ import os
 import time
 import urllib.parse
 import urllib.request
+import zlib
 
 AGENTE = "transportes-datos/1.0"
 MAXIMO = 400 * 1024 * 1024
@@ -39,16 +40,17 @@ def bajar_o_copia(url, nombre, carpeta=None):
         return f.read()
 
 
-def capa(servicio, nombre, numero, carpeta=None):
+def capa(servicio, nombre, numero, carpeta=None, donde="1=1"):
     """Todos los elementos de una capa de ArcGIS, con sus coordenadas en grados."""
     elementos, desde = [], 0
     while True:
         consulta = urllib.parse.urlencode({
-            "where": "1=1", "outFields": "*", "returnGeometry": "true", "outSR": "4326",
+            "where": donde, "outFields": "*", "returnGeometry": "true", "outSR": "4326",
             "f": "json", "resultRecordCount": 2000, "resultOffset": desde, "orderByFields": "OBJECTID",
         })
         url = f"{servicio}{nombre}/FeatureServer/{numero}/query?{consulta}"
-        pagina = json.loads(bajar_o_copia(url, f"{nombre}_{numero}_{desde}.json", carpeta))
+        parte = "" if donde == "1=1" else f"_{zlib.crc32(donde.encode()):08x}"
+        pagina = json.loads(bajar_o_copia(url, f"{nombre}_{numero}{parte}_{desde}.json", carpeta))
         if "error" in pagina:
             raise OSError(f"La capa {nombre}/{numero} no responde: {pagina['error']}")
         elementos += pagina["features"]

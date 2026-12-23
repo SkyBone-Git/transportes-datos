@@ -6,7 +6,7 @@ import pytest
 
 from preparar import especiales, metro
 from preparar.binario import Escritor
-from preparar.construir import comparar, enderezar, leer_gtfs, repartir, simplificar
+from preparar.construir import comparar, enderezar, leer_gtfs, posible, repartir, simplificar
 from preparar.gtfs import Gtfs, calendario, segundos, ultimo_dia
 
 CFG = {"clave": "x", "modo": "cercanias", "prefijo_parada": "x:", "prefijo_linea": "10T", "guardar_viaje": True}
@@ -147,3 +147,13 @@ def test_no_publica_si_caen_los_datos():
     assert comparar(antes, antes) == []
     assert len(comparar({"emt": {"lineas": 100, "paradas": 4000, "viajes": 80000}, "accesos": 10}, antes)) == 2
     assert comparar({"accesos": 1000}, antes) == ["falta emt"]
+
+
+def test_viajes_imposibles():
+    donde = {"a": (40.0, -3.7), "b": (40.1, -3.7), "c": (40.2, -3.7)}
+    normal = [(1, 0, 0, "a"), (2, 900, 900, "b"), (3, 1800, 1800, "c")]
+    assert posible(normal, donde) is normal
+    rapido = posible([(1, 0, 0, "a"), (2, 30, 30, "b"), (3, 60, 60, "c")], donde)
+    assert rapido[0] == (1, 0, 0, "a") and 1300 < rapido[-1][1] < 2000
+    assert posible([(i, i * 900, i * 900, "ab"[i % 2]) for i in range(8)], donde) is None
+    assert posible([(1, 0, 0, "a"), (2, 20000, 20000, "b")], donde) is None
