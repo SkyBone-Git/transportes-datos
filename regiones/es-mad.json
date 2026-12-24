@@ -44,6 +44,7 @@
   "conectores": {
     "renfe_rt": {"activo": true, "base": "https://gtfsrt.renfe.com/"},
     "crtm": {"activo": true, "base": "https://www.crtm.es/widgets/api/"},
-    "emt": {"activo": true, "base": "https://openapi.emtmadrid.es/"}
+    "emt": {"activo": true, "base": "https://openapi.emtmadrid.es/"},
+    "emt_puente": {"activo": true, "base": "https://transportes-emt.transportes-emt.workers.dev/"}
   }
 }
