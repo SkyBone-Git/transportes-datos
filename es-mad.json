@@ -1,0 +1,81 @@
+{
+ "formato": 1,
+ "region": "es-mad",
+ "nombre": "Comunidad de Madrid",
+ "version": 202612261555,
+ "archivo": "https://raw.githubusercontent.com/SkyBone-Git/transportes-datos/publicado/es-mad.tpb.gz",
+ "bytes": 1646739,
+ "bytes_abierto": 4579040,
+ "sha256": "c6d7273cb0c4f3ddbc5a38e6fb8cfa4a981c4587b38b2ae61f155e548d03a3ce",
+ "desde": "2026-12-26",
+ "hasta": "2027-02-07",
+ "conectores": {
+  "renfe_rt": {
+   "activo": true,
+   "base": "https://gtfsrt.renfe.com/"
+  },
+  "crtm": {
+   "activo": true,
+   "base": "https://www.crtm.es/widgets/api/"
+  },
+  "emt": {
+   "activo": true,
+   "base": "https://openapi.emtmadrid.es/"
+  },
+  "emt_puente": {
+   "activo": true,
+   "base": "https://transportes-emt.transportes-emt.workers.dev/"
+  }
+ },
+ "informe": {
+  "renfe": {
+   "lineas": 13,
+   "paradas": 95,
+   "patrones": 96,
+   "viajes": 30930,
+   "descartados": 54,
+   "hasta": "2027-01-21"
+  },
+  "ml": {
+   "lineas": 4,
+   "paradas": 57,
+   "patrones": 8,
+   "viajes": 3001,
+   "descartados": 0,
+   "hasta": "2027-12-10"
+  },
+  "emt": {
+   "lineas": 237,
+   "paradas": 4938,
+   "patrones": 474,
+   "viajes": 86635,
+   "descartados": 0,
+   "hasta": "2027-12-31"
+  },
+  "inter": {
+   "lineas": 354,
+   "paradas": 6918,
+   "patrones": 1738,
+   "viajes": 51542,
+   "descartados": 147,
+   "hasta": "2028-01-05",
+   "sin_horario": []
+  },
+  "urb": {
+   "lineas": 112,
+   "paradas": 3079,
+   "patrones": 313,
+   "viajes": 14336,
+   "descartados": 26,
+   "hasta": "2028-01-04"
+  },
+  "metro": {
+   "lineas": 13,
+   "paradas": 291,
+   "patrones": 32,
+   "viajes": 23012
+  },
+  "accesos": 1024
+ },
+ "retrasos_sha256": "e8d744ecb49731b4912ae6dcbad2491959f7ae3c8cb91a1c657a61680259569d"
+}
